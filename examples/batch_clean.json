@@ -1,0 +1,6 @@
+{
+  "requests": [
+    {"model": "cohere.command-r", "prompt": "Summarise the Q3 incident report for the leadership review.", "max_output_tokens": 400},
+    {"model": "meta.llama-3.1-70b", "prompt": "Classify this ticket as billing, bug or feature request.", "max_output_tokens": 50}
+  ]
+}
