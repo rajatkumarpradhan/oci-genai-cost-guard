@@ -39,6 +39,11 @@ def load_config(path):
             if key not in rates:
                 raise ModelError("model %r missing rate %r" % (name, key))
             _num(rates[key], "model %r %s" % (name, key))
+        if "max_output_cap" in rates:
+            _num(rates["max_output_cap"], "model %r max_output_cap" % name,
+                 minimum=1)
+        if "deprecated" in rates and not isinstance(rates["deprecated"], bool):
+            raise ModelError("model %r deprecated must be true or false" % name)
     budgets = doc.get("budgets")
     if not isinstance(budgets, dict):
         raise ModelError("config needs a 'budgets' object")
@@ -46,6 +51,9 @@ def load_config(path):
         if key not in budgets:
             raise ModelError("budgets missing %r" % key)
         _num(budgets[key], "budgets.%s" % key, minimum=0.000001)
+    if "per_batch_requests" in budgets:
+        _num(budgets["per_batch_requests"], "budgets.per_batch_requests",
+             minimum=1)
     return {"models": models, "budgets": budgets}
 
 
