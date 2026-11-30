@@ -1,8 +1,8 @@
 {
   "models": {
-    "cohere.command-r-plus": {"input_per_10k": 0.03, "output_per_10k": 0.15},
+    "cohere.command-r-plus": {"input_per_10k": 0.03, "output_per_10k": 0.15, "max_output_cap": 4000},
     "cohere.command-r": {"input_per_10k": 0.005, "output_per_10k": 0.015},
     "meta.llama-3.1-70b": {"input_per_10k": 0.008, "output_per_10k": 0.008}
   },
-  "budgets": {"per_run_usd": 0.05, "daily_usd": 0.50}
+  "budgets": {"per_run_usd": 0.05, "daily_usd": 0.50, "per_batch_requests": 50}
 }
