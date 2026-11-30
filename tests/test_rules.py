@@ -38,8 +38,13 @@ class TestMessy(unittest.TestCase):
         keys = [order[f.severity] for f in self.findings]
         self.assertEqual(keys, sorted(keys))
 
+    def test_output_cap_breach(self):
+        f = self._rule("GCG006")
+        self.assertEqual(len(f), 1)
+        self.assertIn("50000", f[0].message)
+
     def test_total_count(self):
-        self.assertEqual(len(self.findings), 4)
+        self.assertEqual(len(self.findings), 5)
 
 
 class TestEstimation(unittest.TestCase):
