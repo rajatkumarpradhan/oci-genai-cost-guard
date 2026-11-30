@@ -2,7 +2,10 @@
 import re
 
 CHARS_PER_TOKEN = 4  # documented heuristic; real tokenizers differ by model
-EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+# Bounded quantifiers keep these patterns linear-time even on long,
+# unbroken adversarial input (an unbounded `[A-Za-z0-9.-]+\.X{2,}` can
+# backtrack catastrophically there).
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,24}")
 PHONE_RE = re.compile(r"(?<!\d)(?:\+?\d[\d -]{8,12}\d)(?!\d)")
 SEV_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
 
@@ -49,9 +52,10 @@ def audit(config, requests):
                 "per-run budget of $%.4f"
                 % (i, name, cost, budgets["per_run_usd"])))
         pii = []
-        if EMAIL_RE.search(req["prompt"]):
+        prompt = req["prompt"]
+        if any(EMAIL_RE.search(tok) for tok in prompt.split()):
             pii.append("email")
-        if PHONE_RE.search(req["prompt"]):
+        if PHONE_RE.search(prompt):
             pii.append("phone number")
         if pii:
             findings.append(Finding("GCG003", "HIGH",
