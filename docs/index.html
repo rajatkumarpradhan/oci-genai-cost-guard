@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oci-genai-cost-guard - batch preflight playground</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #0d1117; color: #c9d1d9; }
+  header { padding: 28px 24px 12px; border-bottom: 1px solid #21262d; }
+  h1 { font-size: 20px; margin: 0 0 6px; color: #f0f6fc; }
+  header p { margin: 0; font-size: 13px; color: #8b949e; max-width: 720px; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 20px 24px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .pane { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
+  .pane h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #8b949e; margin: 0 0 10px; }
+  textarea { width: 100%; min-height: 220px; background: #0d1117; color: #c9d1d9; border: 1px solid #30363d; border-radius: 6px; padding: 10px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+  .row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  button { background: #238636; color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; font-size: 13px; cursor: pointer; }
+  button.ghost { background: transparent; border: 1px solid #30363d; color: #c9d1d9; }
+  button:hover { filter: brightness(1.15); }
+  #summary { font-size: 13px; margin-bottom: 10px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .pill.pass { background: rgba(46,160,67,.18); color: #3fb950; border: 1px solid #238636; }
+  .pill.fail { background: rgba(248,81,73,.15); color: #f85149; border: 1px solid #f85149; }
+  ul#findings { list-style: none; margin: 0; padding: 0; }
+  ul#findings li { padding: 8px 10px; border-left: 3px solid #30363d; margin-bottom: 8px; background: #0d1117; border-radius: 0 6px 6px 0; font-size: 12.5px; }
+  li.CRITICAL { border-color: #f85149; } li.HIGH { border-color: #d29922; }
+  li.MEDIUM { border-color: #58a6ff; } li.LOW { border-color: #8b949e; }
+  .sev { font-weight: 700; margin-right: 6px; }
+  .rule { color: #8b949e; margin-right: 6px; }
+  footer { padding: 14px 24px 26px; font-size: 12px; color: #6e7681; }
+  a { color: #58a6ff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>oci-genai-cost-guard &mdash; batch preflight playground</h1>
+  <p>Run the same GCG001&ndash;GCG005 gate that ships in the CLI, entirely in your browser.
+     Nothing leaves this page: no network calls, no hosted model, no OCI tenancy.
+     Token counts use the documented 4-chars-per-token heuristic.</p>
+</header>
+<main>
+  <section class="pane">
+    <h2>Batch JSON</h2>
+    <textarea id="batch" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="run">Run preflight gate</button>
+      <button class="ghost" id="load-clean">Load clean batch</button>
+      <button class="ghost" id="load-messy">Load messy batch</button>
+    </div>
+  </section>
+  <section class="pane">
+    <h2>Gate result</h2>
+    <div id="summary"><span class="pill pass">IDLE</span> paste a batch and run the gate</div>
+    <ul id="findings"></ul>
+  </section>
+</main>
+<footer>
+  Part of <a href="https://github.com/rajatkumarpradhan/oci-genai-cost-guard">oci-genai-cost-guard</a> &middot;
+  offline portfolio simulation &middot; not wired to a live OCI tenancy &middot;
+  rules ported verbatim from <code>genai_guard/rules.py</code> (25 unit tests in CI)
+</footer>
+<script src="gate.js"></script>
+<script>
+(function () {
+  var CLEAN = [
+      {
+          "model": "cohere.command-r",
+          "prompt": "Summarise the Q3 incident report for the leadership review.",
+          "max_output_tokens": 400
+      },
+      {
+          "model": "meta.llama-3.1-70b",
+          "prompt": "Classify this ticket as billing, bug or feature request.",
+          "max_output_tokens": 50
+      }
+  ];
+  var MESSY = [
+      {
+          "model": "cohere.command-r-plus",
+          "prompt": "Summarise the Q3 incident report for the leadership review.",
+          "max_output_tokens": 800
+      },
+      {
+          "model": "gpt-5-ultra",
+          "prompt": "Draft a migration plan.",
+          "max_output_tokens": 500
+      },
+      {
+          "model": "cohere.command-r",
+          "prompt": "Call the customer at +91 98765 43210 or email priya.sharma@example.com about the overdue invoice.",
+          "max_output_tokens": 300
+      },
+      {
+          "model": "cohere.command-r-plus",
+          "prompt": "Pad prompt used to push cost over budget. Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt in culpa qui officia deserunt mollit anim id est laborum sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium totam rem aperiam eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt neque porro quisquam est qui dolorem ipsum quia dolor sit amet consectetur adipisci velit sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem.",
+          "max_output_tokens": 50000
+      }
+  ];
+  var CONFIG = {
+      "models": {
+          "cohere.command-r-plus": {
+              "input_per_10k": 0.03,
+              "output_per_10k": 0.15
+          },
+          "cohere.command-r": {
+              "input_per_10k": 0.005,
+              "output_per_10k": 0.015
+          },
+          "meta.llama-3.1-70b": {
+              "input_per_10k": 0.008,
+              "output_per_10k": 0.008
+          }
+      },
+      "budgets": {
+          "per_run_usd": 0.05,
+          "daily_usd": 0.5
+      }
+  };
+  var batchEl = document.getElementById("batch");
+  function show(obj) { batchEl.value = JSON.stringify(obj, null, 2); }
+  document.getElementById("load-clean").onclick = function () { show(CLEAN); };
+  document.getElementById("load-messy").onclick = function () { show(MESSY); };
+  document.getElementById("run").onclick = function () {
+    var summary = document.getElementById("summary");
+    var list = document.getElementById("findings");
+    list.innerHTML = "";
+    var requests;
+    try { requests = JSON.parse(batchEl.value); }
+    catch (e) {
+      summary.innerHTML = '<span class="pill fail">ERROR</span> invalid JSON: ' + e.message;
+      return;
+    }
+    if (!Array.isArray(requests)) { requests = [requests]; }
+    var t0 = performance.now();
+    var out = GenaiGate.audit(CONFIG, requests);
+    var ms = (performance.now() - t0).toFixed(1);
+    var pass = !out.findings.some(function (f) { return f.severity === "CRITICAL" || f.severity === "HIGH"; });
+    summary.innerHTML = (pass
+      ? '<span class="pill pass">PASS</span> gate would allow this batch'
+      : '<span class="pill fail">BLOCK</span> gate rejects this batch')
+      + ' &middot; est. cost $' + out.total.toFixed(4)
+      + ' &middot; ' + out.findings.length + ' finding(s) in ' + ms + ' ms';
+    out.findings.forEach(function (f) {
+      var li = document.createElement("li");
+      li.className = f.severity;
+      li.innerHTML = '<span class="sev">' + f.severity + '</span><span class="rule">' + f.rule + '</span>' + f.message;
+      list.appendChild(li);
+    });
+  };
+  show(MESSY);
+})();
+</script>
+</body>
+</html>
